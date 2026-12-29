@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en" data-scene="forest">
+<head>
+<meta charset="utf-8">
+<title>PawBot</title>
+<meta name="claude:search" content="Website for PawBot, an animal hunting and pet battle game bot for Micup servers. Visitors fight a boss made of 3D cubes, try a demo hunt in a mock chat, look up every animal, weapon and passive in a wiki, build a team and test it in 300 fights, browse 84 commands, and read the update log, terms and privacy policy. Pixel art turns into live 3D models that fly apart and rebuild while the page scrolls through six animated worlds. Everything switches between English and Turkish. Also known as a bot landing page.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="PawBot is a free animal game for Micup servers: hunt 85 animals, build a team of three, beat giant bosses and climb the ranked ladder. In English and Turkish.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PawBot">
+<meta property="og:title" content="PawBot, the animal game for your Micup server">
+<meta property="og:description" content="Hunt 85 animals, build a team, beat bosses together. English and Turkish.">
+<meta property="og:image" content="img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The PawBot fox holding a golden paw coin under a night sky">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="artifact-thumbnail" href="img/share.png">
+<meta name="theme-color" content="#022735">
+<link rel="icon" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="fonts/baloo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script>
+// Set the language and the scene before the page is drawn.
+{
+  let lang, scene;
+  try { lang = localStorage.getItem('paw-lang'); scene = localStorage.getItem('paw-scene'); } catch {}
+  const asked = new URLSearchParams(location.search).get('lang');
+  const root = document.documentElement;
+  root.lang = asked === 'tr' || asked === 'en' ? asked : lang === 'tr' || lang === 'en' ? lang : /^tr/i.test(navigator.language || '') ? 'tr' : 'en';
+  if (/^(forest|lava|aurora|ocean|galaxy|royal)$/.test(scene || '')) root.dataset.scene = scene;
+  // Motion follows the system setting until the visitor uses the switch in the footer.
+  let motion;
+  try { motion = localStorage.getItem('paw-motion'); } catch {}
+  root.dataset.motion = motion === 'on' || motion === 'off' ? motion : matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'on';
+  let gl = false;
+  try { gl = !!document.createElement('canvas').getContext('webgl2'); } catch {}
+  if (gl) root.classList.add('gl');
+  if (root.dataset.motion === 'on') {
+    root.classList.add('wait');
+    setTimeout(() => root.classList.remove('wait'), 5000); // never leave the first screen hidden
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<canvas id="curtain" aria-hidden="true"></canvas>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="tr">İçeriğe geç</span></a>
+
+<header class="top" id="top">
+ <div class="wrap">
+  <a class="brand" href="#home"><img src="img/logo.webp" width="44" height="44" alt="">PawBot</a>
+  <div class="lang" role="group" aria-label="Language / Dil">
+   <button type="button" id="lang-en" data-lang="en" aria-label="English">EN</button>
+   <button type="button" id="lang-tr" data-lang="tr" aria-label="Türkçe">TR</button>
+  </div>
+  <button type="button" class="sound" id="sound" aria-pressed="false" aria-label="Sound / Ses"><svg width="22" height="20" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7v6h4l5 4V3L6 7H2z" fill="currentColor"/><path class="on" d="M14.5 6.5a5 5 0 0 1 0 7M17.5 3.5a9.500 9.500 0 0 1 0 13"/><path class="off" d="M15 7.500l5 5M20 7.500l-5 5"/></svg></button>
+  <a class="btn small" data-link="invite" href="#add"><span lang="en">Add PawBot</span><span lang="tr">PawBot'u ekle</span></a>
+  <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu / Menü"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M2 2h18M2 8h18M2 14h18"/></svg></button>
+  <nav id="nav">
+   <a href="#play"><span lang="en">How it plays</span><span lang="tr">Nasıl oynanır</span></a>
+   <a href="#wiki"><span lang="en">Wiki</span><span lang="tr">Wiki</span></a>
+   <a href="#team"><span lang="en">Team builder</span><span lang="tr">Takım kurucu</span></a>
+   <a href="#commands"><span lang="en">Commands</span><span lang="tr">Komutlar</span></a>
+   <a href="#news"><span lang="en">What's new</span><span lang="tr">Yenilikler</span></a>
+  </nav>
+ </div>
+</header>
+
+<main id="main">
+<div id="home" data-view>
+
+<section class="hero" data-world="0">
+ <div class="wrap">
+  <div class="say">
+   <h1><span lang="en">Hunt animals, build a team, beat bosses together</span><span lang="tr">Hayvan avla, takım kur, bossları birlikte yen</span></h1>
+   <p class="lead"><span lang="en">PawBot is a free animal game for your Micup server. Type <code>paw hunt</code>, catch one of 85 animals and take your three best into battle. It speaks English and Turkish.</span><span lang="tr">PawBot, Micup sunucun için ücretsiz bir hayvan oyunu. <code>paw avlan</code> yaz, 85 hayvandan birini yakala ve en iyi üçünü savaşa götür. Türkçe ve İngilizce konuşur.</span></p>
+   <div class="row">
+    <a class="btn" data-link="invite" href="#add"><span lang="en">Add to your server</span><span lang="tr">Sunucuna ekle</span></a>
+    <a class="btn two" href="#try"><span lang="en">Try a hunt</span><span lang="tr">Bir av dene</span></a>
+   </div>
+  </div>
+  <div class="stage foot" id="arena" data-stage="boss" data-fit=".9">
+   <img class="flat boss" id="boss" alt="">
+   <div class="spots"><i data-pet="0"></i><i data-pet="1"></i><i data-pet="2"></i></div>
+   <button type="button" id="hit"><span class="sr"><span lang="en">Attack the boss</span><span lang="tr">Bossa saldır</span></span></button>
+   <div class="plate"><div><b id="boss-name"></b><span><span lang="en">Lv 27</span><span lang="tr">Sv 27</span></span></div><span class="hp"><i id="hp"></i></span>
+    <p id="taunt"><span lang="en">Click the boss to attack</span><span lang="tr">Saldırmak için bossa tıkla</span></p></div>
+  </div>
+ </div>
+ <div class="scenes"><div class="wrap">
+  <p><span lang="en">Six bosses roam the game. Beat this one to meet the next, or pick one here.</span><span lang="tr">Oyunda altı boss dolaşıyor. Bunu yen, sıradaki gelsin. Ya da buradan birini seç.</span></p>
+  <div class="list" id="scenes" role="group" aria-label="Scene / Sahne"></div>
+ </div></div>
+</section>
+
+<section class="band" id="try" data-world="0"><div class="wrap try">
+ <div>
+  <h2><span lang="en">Try it right here</span><span lang="tr">Hemen burada dene</span></h2>
+  <p class="lead"><span lang="en">Press a command and see what PawBot answers. The hunting odds are the real ones, so a hidden animal is still 1 in 50,000.</span><span lang="tr">Bir komuta bas, PawBot'un ne cevap verdiğini gör. Av şansları gerçek oyundakiyle aynı, yani gizli bir hayvan yine 50.000'de 1.</span></p>
+  <div class="chips" id="chips"></div>
+  <div class="catch">
+   <div class="stage" id="demo-stage" data-stage="demo" data-fit=".86"></div>
+   <div>
+    <p class="caught" id="caught" aria-live="polite"></p>
+    <div class="tally" aria-live="off">
+   <div><b id="t-coins">500</b><span><span lang="en">coins left</span><span lang="tr">kalan coin</span></span></div>
+   <div><b id="t-kinds">0</b><span><span lang="en">kinds of 85</span><span lang="tr">tür / 85</span></span></div>
+   <div><b id="t-points">0</b><span><span lang="en">zoo points</span><span lang="tr">hayvanat puanı</span></span></div>
+  </div>
+   </div>
+  </div>
+ </div>
+ <div class="chat">
+  <header><span lang="en"># pet-games (demo, nothing is saved)</span><span lang="tr"># hayvan-oyunları (deneme, kaydedilmez)</span></header>
+  <div class="log" id="log" role="log" tabindex="0" aria-label="Demo chat / Deneme sohbeti"></div>
+ </div>
+</div></section>
+
+<section class="story" id="play" data-world="1"><div class="pin"><div class="wrap">
+ <div class="story-say">
+  <h2><span lang="en">From the first catch to the first win</span><span lang="tr">İlk avdan ilk zafere</span></h2>
+  <p class="lead"><span lang="en">New players get a short tutorial that pays a prize for every step.</span><span lang="tr">Yeni oyuncuları her adımı ödüllü, kısa bir rehber karşılar.</span></p>
+  <ol class="steps" id="steps"></ol>
+  <div class="exp" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+ </div>
+ <div class="stage" id="story-stage" data-stage="story" data-fit=".9"></div>
+</div></div></section>
+
+<section class="band" id="battle" data-world="1"><div class="wrap">
+ <div class="unfold"><div class="card3d"><img class="pic" lang="en" loading="lazy" width="900" height="470" src="img/card-battle-en.webp" alt="A battle picture: Ada's fox, eagle and dragon beat Bora's wolf, owl and tiger in 7 rounds"><img class="pic" lang="tr" loading="lazy" width="900" height="470" src="img/card-battle-tr.webp" alt="Bir savaş resmi: Ada'nın tilki, kartal ve ejderhası Bora'nın kurt, baykuş ve kaplanını 7 turda yendi"></div></div>
+ <div class="duo flip arms">
+  <div>
+   <h2><span lang="en">Battles are won by planning</span><span lang="tr">Savaşları plan kazandırır</span></h2>
+   <p><span lang="en">Every pet carries one weapon, and there are 30 kinds with their own fighting style: healing, freezing, poison, shields, heavy single hits. Weapons roll their own quality and passives, so two crossbows are rarely the same.</span><span lang="tr">Her pet bir silah taşır. Kendi dövüş tarzı olan 30 çeşit silah var: iyileştirme, dondurma, zehir, kalkan, ağır tek vuruşlar. Her silahın kalitesi ve pasifleri ayrı belirlenir, bu yüzden iki arbalet nadiren aynıdır.</span></p>
+   <div class="tray" id="weapons"></div>
+   <p><span lang="en">Challenge a friend with <code>paw battle @user lvl 30</code> and both teams fight at the same level.</span><span lang="tr"><code>paw savaş @kişi lvl 30</code> ile bir arkadaşına meydan oku, iki takım da aynı seviyede savaşsın.</span></p>
+   <div class="row"><a class="btn" href="#team"><span lang="en">Build a team and test it</span><span lang="tr">Takım kur ve dene</span></a><a class="btn two" href="#wiki-weapon-longbow"><span lang="en">All weapon numbers</span><span lang="tr">Tüm silah değerleri</span></a></div>
+  </div>
+  <div class="shelf"><div class="stage" id="arms-stage" data-stage="arms" data-fit=".9"></div><p class="caption" id="arms-name"></p></div>
+ </div>
+</div></section>
+
+<section class="band" id="animals" data-world="2"><div class="wrap">
+ <div class="head">
+  <h2><span lang="en">85 animals in 10 ranks</span><span lang="tr">10 kademede 85 hayvan</span></h2>
+  <p class="lead"><span lang="en">The rarer the rank, the more its animals are worth, and the rarest fight a little better. Pick one and the cubes build it.</span><span lang="tr">Kademe ne kadar nadirse hayvan o kadar değerli, en nadirleri de biraz daha güçlü. Birini seç, küpler onu kursun.</span></p>
+ </div>
+ <div class="zoo">
+  <div class="shelf"><div class="stage" id="zoo-stage" data-stage="zoo" data-fit=".88"></div><p class="caption" id="name" role="status"></p><p class="under"><a class="btn two small" id="name-link" href="#wiki-animal-fox"><span lang="en">Its stats in the wiki</span><span lang="tr">Wiki'de özellikleri</span></a></p></div>
+  <div class="ranks" id="ranks" tabindex="0" role="group" aria-label="Ranks / Kademeler"></div>
+ </div>
+</div></section>
+
+<section class="band" id="compete" data-world="3"><div class="wrap">
+ <div class="head"><h2><span lang="en">Fight bosses, climb the ladder, run a clan</span><span lang="tr">Bosslarla savaş, merdivene tırman, klan yönet</span></h2></div>
+ <div class="duo">
+  <div class="card3d from-left"><img class="pic" lang="en" loading="lazy" width="900" height="470" src="img/card-boss-en.webp" alt="A boss fight picture: Ada's team against the Frost Wyrm"><img class="pic" lang="tr" loading="lazy" width="900" height="470" src="img/card-boss-tr.webp" alt="Bir boss savaşı resmi: Ada'nın takımı Ayaz Ejderi'ne karşı"></div>
+  <div>
+   <h3><span lang="en">A boss wakes and the whole server gets an hour</span><span lang="tr">Boss uyanır, tüm sunucunun bir saati olur</span></h3>
+   <p><span lang="en">Any battle can wake one. Everyone has three fights a day to wear it down, every fighter is rewarded, and the top three damage dealers take home more.</span><span lang="tr">Her savaş bir boss uyandırabilir. Herkesin onu yıpratmak için günde üç hakkı var. Savaşan herkes ödül alır, en çok hasar veren ilk üç daha fazlasını alır.</span></p>
+  </div>
+ </div>
+ <div class="clans" id="clans">
+  <div class="ring3d" id="ring3d"><div class="stage" id="clan-stage" data-stage="clan" data-fit="1"></div><div class="wheel" id="signs"></div></div>
+  <p class="caption" id="sign-name"></p>
+  <div class="cols">
+   <div><h3><span lang="en">Clans of up to 20 with one shared goal</span><span lang="tr">Tek hedefte buluşan 20 kişilik klanlar</span></h3></div>
+   <div>
+    <p><span lang="en">Every Monday a clan gets a new goal and its own boss. Reach the goal or beat the boss and every member is paid, not only the busiest. Leaders pick one of 20 insignias, and it shows beside each member's name on their profile.</span><span lang="tr">Her pazartesi klana yeni bir hedef ve kendi bossu gelir. Hedefe ulaşılınca ya da boss yenilince ödülü yalnızca en çok çalışan değil, her üye alır. Lider 20 armadan birini seçer, arma her üyenin profilinde adının yanında görünür.</span></p>
+    <p><span lang="en">Start one with <code>paw clan create</code> or look for an open one with <code>paw clan list</code>.</span><span lang="tr"><code>paw klan kur</code> ile kendi klanını aç ya da <code>paw klan liste</code> ile açık klanlara bak.</span></p>
+   </div>
+  </div>
+ </div>
+ <div class="ladder">
+  <h3 class="big3"><span lang="en">The ranked ladder starts fresh every month</span><span lang="tr">Dereceli merdiven her ay yeniden başlar</span></h3>
+  <p class="dim"><span lang="en">Five ranked battles are enough for a season prize. Below: the points each division needs and the coins it pays. The top 10 get more, and the Champion badge.</span><span lang="tr">Sezon ödülü için beş dereceli savaş yeter. Aşağıda her ligin gerektirdiği puan ve verdiği coin var. İlk 10 daha fazlasını ve Şampiyon rozetini alır.</span></p>
+  <ul class="divs" id="divs"></ul>
+ </div>
+</div></section>
+
+<section class="band" id="looks" data-world="4"><div class="wrap">
+ <div class="pair">
+  <div><div class="card3d tilt"><img class="pic" lang="en" loading="lazy" width="900" height="520" src="img/card-profile-en.webp" alt="A profile card with a paw ring, clan, level, coins, badges and team"><img class="pic" lang="tr" loading="lazy" width="900" height="520" src="img/card-profile-tr.webp" alt="Pati halkalı bir profil kartı: klan, seviye, coin, rozetler ve takım"></div><h2><span lang="en">A profile worth showing off</span><span lang="tr">Gösterişli bir profil</span></h2><p><span lang="en">Wallpapers, color themes, profile rings, battle arenas and 24 badges to collect. The shop only takes the coins you earn by playing.</span><span lang="tr">Arka planlar, renk temaları, profil halkaları, savaş arenaları ve toplanacak 24 rozet. Mağazada yalnızca oynayarak kazandığın coinler geçer.</span></p></div>
+  <div><div class="card3d from-right ship"><img class="pic bare" lang="en" loading="lazy" width="1000" height="400" src="img/card-ship-en.webp" alt="A match card: Ada and Bora, 92%, Soulmates"><img class="pic bare" lang="tr" loading="lazy" width="1000" height="400" src="img/card-ship-tr.webp" alt="Bir uyum kartı: Ada ve Bora, %92, Ruh eşi"></div><h2><span lang="en">Made for friends, too</span><span lang="tr">Arkadaşlar için de</span></h2><p><span lang="en">Marry with one of seven rings, check how well two people match, send a wrapped gift, hand out cookies, or bonk someone. More than 40 emotes and actions come with anime GIFs.</span><span lang="tr">Yedi yüzükten biriyle evlen, iki kişinin uyumuna bak, paketli hediye gönder, kurabiye dağıt ya da birine hafifçe vur. 40'tan fazla ifade ve hareket anime GIF'leriyle gelir.</span></p></div>
+ </div>
+</div>
+<div class="rings" id="rings" tabindex="0" role="group" aria-label="Profile rings / Profil halkaları"></div>
+</section>
+
+<section class="band" id="daily" data-world="5"><div class="wrap">
+ <div class="gift">
+  <div class="head">
+   <h2><span lang="en">Seven days, seven gifts</span><span lang="tr">Yedi gün, yedi hediye</span></h2>
+   <p class="lead"><span lang="en"><code>paw daily</code> pays coins and adds a gift from this track. Miss a day and it starts again, unless a Streak Shield is waiting in your bag.</span><span lang="tr"><code>paw günlük</code> coin verir, üstüne bu yoldan bir hediye ekler. Bir gün kaçırırsan yol baştan başlar, çantanda Seri Kalkanı yoksa.</span></p>
+  </div>
+  <div class="stage" id="gift-stage" data-stage="gift" data-fit=".9"></div>
+ </div>
+ <ol class="week" id="week"></ol>
+</div></section>
+
+<section class="band" id="staff" data-world="5"><div class="wrap cols">
+ <div>
+  <h2><span lang="en">Your server, your rules</span><span lang="tr">Senin sunucun, senin kuralların</span></h2>
+  <ul class="facts">
+   <li><b><span lang="en">Your own prefix</span><span lang="tr">Kendi önekin</span></b><span><span lang="en"><code>paw prefix .</code> adds one for your server. Slash commands always work.</span><span lang="tr"><code>paw önek .</code> sunucuna özel bir önek ekler. Eğik çizgi komutları her zaman çalışır.</span></span></li>
+   <li><b><span lang="en">Switch off what you don't want</span><span lang="tr">İstemediğini kapat</span></b><span><span lang="en"><code>paw disable arcade</code> turns off a single command or a whole group, channel by channel.</span><span lang="tr"><code>paw kapat oyunsalonu</code> tek bir komutu ya da tüm bir grubu kanal kanal kapatır.</span></span></li>
+   <li><b><span lang="en">Hide player texts</span><span lang="tr">Oyuncu yazılarını gizle</span></b><span><span lang="en"><code>paw censor on</code> keeps pet nicknames, team names and profile texts out of your server.</span><span lang="tr"><code>paw sansür aç</code> pet takma adlarını, takım adlarını ve profil yazılarını sunucunda göstermez.</span></span></li>
+   <li><b><span lang="en">Seven permissions, no admin rights</span><span lang="tr">Yedi izin, yönetici yetkisi yok</span></b><span><span lang="en">View channels, send messages (also in threads), embed links, attach files, read message history and use external emojis.</span><span lang="tr">Kanalları görme, mesaj gönderme (alt başlıklarda da), bağlantı yerleştirme, dosya ekleme, mesaj geçmişini okuma ve harici emoji kullanma.</span></span></li>
+  </ul>
+ </div>
+ <div class="ask">
+  <h2><span lang="en">Good to know</span><span lang="tr">Bilmekte fayda var</span></h2>
+  <div style="margin-top:26px">
+  <details open><summary><span lang="en">Does it cost anything?</span><span lang="tr">Ücretli mi?</span></summary><p><span lang="en">No. PawBot is free, and there is nothing in the bot to pay for.</span><span lang="tr">Hayır. PawBot ücretsiz, botun içinde parayla satılan bir şey de yok.</span></p></details>
+  <details><summary><span lang="en">Are the coins real money?</span><span lang="tr">Coinler gerçek para mı?</span></summary><p><span lang="en">No. Coins are points inside the game. You can't buy them with money or turn them into money, and that includes everything won in the arcade games.</span><span lang="tr">Hayır. Coinler oyun içi puandır. Parayla alınamaz, paraya çevrilemez. Oyun salonunda kazanılanlar da buna dahil.</span></p></details>
+  <details><summary><span lang="en">How do I play in Turkish?</span><span lang="tr">İngilizce nasıl oynarım?</span></summary><p><span lang="en">PawBot follows the language of your own Micup. Both command names always work, so <code>paw hunt</code> and <code>paw avlan</code> do the same thing.</span><span lang="tr">PawBot kendi Micup dilini takip eder. İki dildeki komut adları da her zaman çalışır, yani <code>paw avlan</code> ile <code>paw hunt</code> aynı şeyi yapar.</span></p></details>
+  <details><summary><span lang="en">Do I lose my animals on another server?</span><span lang="tr">Başka sunucuda hayvanlarım gider mi?</span></summary><p><span lang="en">No. Your zoo, teams and coins follow you to every server that has PawBot.</span><span lang="tr">Hayır. Hayvanat bahçen, takımların ve coinlerin PawBot olan her sunucuya seninle gelir.</span></p></details>
+  <details><summary><span lang="en">Can I delete everything about me?</span><span lang="tr">Benimle ilgili her şeyi silebilir miyim?</span></summary><p><span lang="en">Yes, by yourself and at any time: <code>paw privacy</code>, then the delete button. The <a href="#privacy">privacy policy</a> has the details.</span><span lang="tr">Evet, kendin ve istediğin an: <code>paw gizlilik</code> yaz, sil düğmesine bas. Ayrıntılar <a href="#privacy">gizlilik politikasında</a>.</span></p></details>
+  </div>
+ </div>
+</div></section>
+
+<section class="band last" id="add" data-world="0"><div class="wrap">
+ <div>
+ <h2><span lang="en">Bring PawBot to your server</span><span lang="tr">PawBot'u sunucuna getir</span></h2>
+ <ol>
+  <li><div data-need="invite" hidden><span lang="en">Open the invite, choose your server and confirm.</span><span lang="tr">Davet bağlantısını aç, sunucunu seç ve onayla.</span></div><div data-without="invite"><span lang="en">Type <code>paw invite</code> in a server that already has PawBot. It answers with the invite link.</span><span lang="tr">PawBot'un olduğu bir sunucuda <code>paw davet</code> yaz. Davet bağlantısını gönderir.</span></div></li>
+  <li><div><span lang="en">Type <code>paw tutorial</code> in any channel for eight short steps with prizes.</span><span lang="tr">Herhangi bir kanalda <code>paw rehber</code> yaz: sekiz kısa ve ödüllü adım.</span></div></li>
+  <li><div><span lang="en">Tell your friends to do the same. Bosses are easier with company.</span><span lang="tr">Arkadaşlarına da söyle. Bosslar kalabalıkla daha kolay.</span></div></li>
+ </ol>
+ <div class="row">
+  <a class="btn" data-need="invite" data-link="invite" href="#add" hidden><span lang="en">Add to your server</span><span lang="tr">Sunucuna ekle</span></a>
+  <a class="btn" data-without="invite" href="#commands"><span lang="en">See all commands</span><span lang="tr">Tüm komutları gör</span></a>
+  <a class="btn two" data-need="support" data-link="support" href="#add" hidden><span lang="en">Support server</span><span lang="tr">Destek sunucusu</span></a>
+ </div>
+ </div>
+ <div class="stage foot" id="paw-stage" data-stage="paw" data-fit=".98">
+ </div>
+</div></section>
+</div>
+
+<div id="wiki" data-view hidden>
+<section class="band page"><div class="wrap">
+ <h1><span lang="en">The PawBot wiki</span><span lang="tr">PawBot wiki</span></h1>
+ <p class="lead"><span lang="en">Every number comes from the bot's own code, version 1.9. Pick something and it is built in 3D.</span><span lang="tr">Buradaki her sayı botun kendi kodundan gelir (sürüm 1.9). Birini seç, 3D olarak kurulsun.</span></p>
+ <div class="wiki">
+  <div class="entry" id="entry"><div class="stage" id="wiki-stage" data-stage="wiki" data-fit=".86"></div><div class="facts2" id="entry-facts" aria-live="polite"></div></div>
+  <div class="book">
+   <div class="tools"><input class="search" id="wiki-q" type="search" autocomplete="off" aria-label="Search the wiki / Wiki'de ara"><div class="tabs" id="wiki-tabs" role="group" aria-label="Kinds / Türler"></div></div>
+   <div id="tiles"><p class="none"><span lang="en">Opening the wiki…</span><span lang="tr">Wiki açılıyor…</span></p></div>
+  </div>
+ </div>
+</div></section>
+</div>
+
+<div id="team" data-view hidden>
+<section class="band page"><div class="wrap">
+ <h1><span lang="en">Team builder</span><span lang="tr">Takım kurucu</span></h1>
+ <p class="lead"><span lang="en">Pick three pets and their weapons, then let them fight. The test uses the bot's real battle code.</span><span lang="tr">Üç pet ve silahlarını seç, sonra dövüştür. Deneme, botun gerçek savaş koduyla yapılır.</span></p>
+ <div class="teambar">
+  <label class="slide" for="team-level"><span><span lang="en">Level of all three</span><span lang="tr">Üçünün seviyesi</span></span><output id="team-level-out"></output></label><input type="range" id="team-level" min="1" max="200">
+  <div class="row" id="samples"></div>
+ </div>
+ <div class="slots" id="slots">
+  <div class="slot" data-slot="0">
+   <div class="podium stage" id="pod-0"><i data-pet="0"></i><div class="flat"></div></div>
+   <label for="pet-0"><span lang="en">Animal</span><span lang="tr">Hayvan</span></label><select id="pet-0"></select>
+   <label for="arm-0"><span lang="en">Weapon</span><span lang="tr">Silah</span></label><select id="arm-0"></select>
+   <div class="powers"><label for="pas-0-0"><span lang="en">Passive</span><span lang="tr">Pasif</span></label><select id="pas-0-0"></select><select id="pas-0-1" aria-label="Second passive / İkinci pasif"></select></div>
+   <label class="slide" for="qua-0"><span><span lang="en">Weapon quality</span><span lang="tr">Silah kalitesi</span></span><output id="qua-0-out"></output></label><input type="range" id="qua-0" min="0" max="100">
+   <div class="bars" id="sum-0"></div>
+  </div>
+  <div class="slot" data-slot="1">
+   <div class="podium stage" id="pod-1"><i data-pet="1"></i><div class="flat"></div></div>
+   <label for="pet-1"><span lang="en">Animal</span><span lang="tr">Hayvan</span></label><select id="pet-1"></select>
+   <label for="arm-1"><span lang="en">Weapon</span><span lang="tr">Silah</span></label><select id="arm-1"></select>
+   <div class="powers"><label for="pas-1-0"><span lang="en">Passive</span><span lang="tr">Pasif</span></label><select id="pas-1-0"></select><select id="pas-1-1" aria-label="Second passive / İkinci pasif"></select></div>
+   <label class="slide" for="qua-1"><span><span lang="en">Weapon quality</span><span lang="tr">Silah kalitesi</span></span><output id="qua-1-out"></output></label><input type="range" id="qua-1" min="0" max="100">
+   <div class="bars" id="sum-1"></div>
+  </div>
+  <div class="slot" data-slot="2">
+   <div class="podium stage" id="pod-2"><i data-pet="2"></i><div class="flat"></div></div>
+   <label for="pet-2"><span lang="en">Animal</span><span lang="tr">Hayvan</span></label><select id="pet-2"></select>
+   <label for="arm-2"><span lang="en">Weapon</span><span lang="tr">Silah</span></label><select id="arm-2"></select>
+   <div class="powers"><label for="pas-2-0"><span lang="en">Passive</span><span lang="tr">Pasif</span></label><select id="pas-2-0"></select><select id="pas-2-1" aria-label="Second passive / İkinci pasif"></select></div>
+   <label class="slide" for="qua-2"><span><span lang="en">Weapon quality</span><span lang="tr">Silah kalitesi</span></span><output id="qua-2-out"></output></label><input type="range" id="qua-2" min="0" max="100">
+   <div class="bars" id="sum-2"></div>
+  </div>
+ </div>
+ <ul class="tips" id="tips"></ul>
+ <div class="duel" id="duel">
+  <div class="stage" id="duel-stage" data-stage="duel" data-fit=".82"></div>
+  <div>
+   <h2><span lang="en">Test the team</span><span lang="tr">Takımı dene</span></h2>
+   <div class="versus"><label for="rival"><span lang="en">Against</span><span lang="tr">Rakip</span></label><select id="rival"></select></div>
+   <div class="versus" id="friend" hidden><label for="friend-code"><span lang="en">Your friend's team link</span><span lang="tr">Arkadaşının takım bağlantısı</span></label><input class="search" id="friend-code" type="text" autocomplete="off" spellcheck="false" placeholder="#team-20-fox-longbow-80-1-0-…"></div>
+   <div class="row"><button type="button" class="btn" id="fight"><span lang="en">Fight 300 times</span><span lang="tr">300 kez savaştır</span></button><button type="button" class="btn two" id="share"><span lang="en">Copy team link</span><span lang="tr">Takım bağlantısını kopyala</span></button></div>
+   <div id="outcome" aria-live="polite"></div>
+  </div>
+ </div>
+</div></section>
+</div>
+
+<div id="news" data-view hidden>
+<section class="band page"><div class="wrap"><article class="legal log2">
+ <h1><span lang="en">What's new</span><span lang="tr">Yenilikler</span></h1>
+ <p class="lead"><span lang="en">The larger updates of the bot, newest first. <code>paw news</code> shows announcements on Micup.</span><span lang="tr">Botun büyük güncellemeleri, en yenisi üstte. Duyuruları Micup'ta <code>paw duyuru</code> gösterir.</span></p>
+
+ <section class="ver"><i class="s" data-i="shop"></i><div><h2><span lang="en">Version 1.9</span><span lang="tr">Sürüm 1.9</span></h2><h3><span lang="en">New shelves in the shop</span><span lang="tr">Mağazada yeni raflar</span></h3><ul><li><span lang="en">Boosts: the XP Scroll, Coin Magnet and Lucky Charm, plus treats for a single pet.</span><span lang="tr">Güçlendiriciler: XP Parşömeni, Coin Mıknatısı ve Şans Tılsımı, bir de tek pet için ödül maması.</span></li><li><span lang="en">More tries: Boss Ticket, Ranked Pass and Streak Shield.</span><span lang="tr">Ek haklar: Boss Bileti, Dereceli Bileti ve Seri Kalkanı.</span></li><li><span lang="en">Upgrades for good: a fourth team slot, a bigger bag and eight battle arenas.</span><span lang="tr">Kalıcı yükseltmeler: dördüncü takım yeri, daha büyük çanta ve sekiz savaş arenası.</span></li><li><span lang="en">Wrapped gifts, a golden name, and new names for clans.</span><span lang="tr">Paketli hediyeler, altın isim ve klanlara yeni ad verme.</span></li><li><span lang="en">Deleting your data now also clears your clan and your last ranked season.</span><span lang="tr">Verini silmek artık klanını ve son dereceli sezonunu da temizler.</span></li></ul></div></section>
+ <section class="ver"><i class="s" data-i="streak"></i><div><h2><span lang="en">Version 1.8</span><span lang="tr">Sürüm 1.8</span></h2><h3><span lang="en">Statistics, a daily calendar and auras</span><span lang="tr">İstatistikler, günlük takvim ve auralar</span></h3><ul><li><span lang="en"><code>paw stats me</code> shows everything you have done so far.</span><span lang="tr"><code>paw istatistik ben</code> şimdiye kadar yaptığın her şeyi gösterir.</span></li><li><span lang="en">A seven-day track with a gift for every day of <code>paw daily</code>.</span><span lang="tr"><code>paw günlük</code> için her güne bir hediye veren yedi günlük yol.</span></li><li><span lang="en">Gem, mecha, legendary, fabled and hidden animals glow with an aura of their own.</span><span lang="tr">Mücevher, mekanik, efsanevi, masalsı ve gizli hayvanlar kendi auralarıyla parlıyor.</span></li><li><span lang="en">You see both teams before you accept a challenge.</span><span lang="tr">Bir meydan okumayı kabul etmeden önce iki takımı da görürsün.</span></li><li><span lang="en">The arcade games have new, clearer names, and the match card has new art.</span><span lang="tr">Oyun salonundaki oyunların adları daha açık, uyum kartının çizimi yeni.</span></li></ul></div></section>
+ <section class="ver"><i class="s" data-i="clan_leader"></i><div><h2><span lang="en">Version 1.7</span><span lang="tr">Sürüm 1.7</span></h2><h3><span lang="en">Clans and the ranked ladder</span><span lang="tr">Klanlar ve dereceli merdiven</span></h3><ul><li><span lang="en">Clans of up to 20 with an insignia, a weekly goal and a boss of their own.</span><span lang="tr">Arması, haftalık hedefi ve kendi bossu olan 20 kişilik klanlar.</span></li><li><span lang="en">Ranked battles with six divisions and a fresh season every month.</span><span lang="tr">Altı lig ve her ay yeni bir sezonla dereceli savaşlar.</span></li><li><span lang="en">A tutorial with prizes, hunter ranks, and friendly battles at equal levels.</span><span lang="tr">Ödüllü bir rehber, avcı rütbeleri ve eşit seviyede dostluk savaşları.</span></li><li><span lang="en">24 badges that pay coins, and weapons that come in four conditions.</span><span lang="tr">Coin veren 24 rozet ve dört farklı durumda çıkan silahlar.</span></li></ul></div></section>
+</article></div></section>
+</div>
+
+<div id="terms" data-view hidden>
+<section class="band page"><div class="wrap"><article class="legal">
+
+<div lang="en">
+<h1>Terms of service</h1>
+<p class="dim">For the PawBot bot on Micup and this website. In force from 28 December 2026.</p>
+<div class="short"><ul>
+ <li><i class="s" data-i="coin"></i><span>PawBot is a free game. Coins, animals and items have no money value.</span></li>
+ <li><i class="s" data-i="no"></i><span>Play yourself. Scripts, auto-clickers and automated accounts are not allowed.</span></li>
+ <li><i class="s" data-i="lock"></i><span>Keep names and texts decent. Players who break the rules can be banned from the game.</span></li>
+</ul></div>
+
+<h2>Agreeing to these terms</h2>
+<p>These terms apply when you use PawBot, add it to a server or use this website. If you do not agree with them, please do not use PawBot. You can remove it from your server and delete your data at any time.</p>
+
+<h2>Who can play</h2>
+<p>Anyone who may use Micup may play PawBot. Micup's own terms and age rules apply as well.</p>
+
+<h2>Coins and items</h2>
+<p>Coins, animals, weapons, gems and everything else in PawBot exist only inside the game. You cannot buy them with money, and you cannot turn them into money or anything of value. That includes everything won in the arcade games.</p>
+<p>Do not sell, buy or trade coins, items or game accounts for money.</p>
+
+<h2>Fair play</h2>
+<p>Play with your own hands. Scripts, macros, auto-clickers and automated accounts are not allowed. PawBot sometimes asks you to solve a small picture check, and missing it again and again can stop your game.</p>
+<p>If you find a bug that gives an advantage, report it to @frooti instead of using it.</p>
+
+<h2>Names and texts</h2>
+<p>Pet nicknames, team names, clan names and profile texts can be seen by others. Do not use them to insult, threaten or harass people, to share private information, or for anything that Micup forbids. The developer may remove such texts.</p>
+
+<h2>Bans</h2>
+<p>The developer can ban a player from the game for breaking these rules. If you think a ban is a mistake, write to @frooti on Micup.</p>
+
+<h2>For server owners</h2>
+<p>You decide whether PawBot is in your server and which commands work in which channels. You can remove it at any time. Your own server rules still apply to what your members do with it.</p>
+
+<h2>Changes and downtime</h2>
+<p>PawBot is a hobby project and is provided as it is. Animals, prices, chances and rules can change, features can be added or removed, and the bot can be offline. Backups are made, but progress can still be lost, and there is no claim to lost coins, items or progress.</p>
+<p>As far as the law allows, the developer is not liable for damage that comes from using PawBot or from not being able to use it.</p>
+
+<h2>Other services</h2>
+<p>Some commands show pictures or texts from other services. The <a href="#privacy">privacy policy</a> lists them. PawBot does not control what those services provide.</p>
+<p>PawBot is an independent bot and not an official Micup product.</p>
+
+<h2>Changes and contact</h2>
+<p>If these terms change, the date at the top changes with them, and larger changes are announced with <code>paw news</code>. Questions: <b>@frooti</b> on Micup.</p>
+</div>
+
+<div lang="tr">
+<h1>Kullanım şartları</h1>
+<p class="dim">Micup'taki PawBot botu ve bu site için. 28 Aralık 2026'dan itibaren geçerlidir.</p>
+<div class="short"><ul>
+ <li><i class="s" data-i="coin"></i><span>PawBot ücretsiz bir oyundur. Coinlerin, hayvanların ve eşyaların parasal değeri yoktur.</span></li>
+ <li><i class="s" data-i="no"></i><span>Kendin oyna. Script, otomatik tıklayıcı ve otomatik hesap yasaktır.</span></li>
+ <li><i class="s" data-i="lock"></i><span>Adlar ve yazılar düzgün olsun. Kurallara uymayanlar oyundan yasaklanabilir.</span></li>
+</ul></div>
+
+<h2>Şartların kabulü</h2>
+<p>PawBot'u kullandığında, bir sunucuya eklediğinde ya da bu siteyi kullandığında bu şartlar geçerlidir. Kabul etmiyorsan lütfen PawBot'u kullanma. Onu istediğin an sunucundan çıkarabilir ve verini silebilirsin.</p>
+
+<h2>Kimler oynayabilir</h2>
+<p>Micup'ı kullanabilen herkes PawBot oynayabilir. Micup'ın kendi şartları ve yaş kuralları da geçerlidir.</p>
+
+<h2>Coinler ve eşyalar</h2>
+<p>Coinler, hayvanlar, silahlar, mücevherler ve PawBot'taki diğer her şey yalnızca oyunun içinde vardır. Parayla satın alınamaz, paraya ya da değerli bir şeye çevrilemez. Oyun salonunda kazanılanlar da buna dahildir.</p>
+<p>Coinleri, eşyaları ya da oyun hesaplarını para karşılığı satma, satın alma ya da takas etme.</p>
+
+<h2>Adil oyun</h2>
+<p>Kendi elinle oyna. Script, makro, otomatik tıklayıcı ve otomatik hesap yasaktır. PawBot ara sıra küçük bir resim kontrolü ister. Bunu üst üste geçemezsen oyunun durdurulabilir.</p>
+<p>Avantaj sağlayan bir hata bulursan kullanma, @frooti'ye bildir.</p>
+
+<h2>Adlar ve yazılar</h2>
+<p>Pet takma adlarını, takım adlarını, klan adlarını ve profil yazılarını başkaları da görür. Bunları hakaret, tehdit ya da taciz için, özel bilgi paylaşmak için veya Micup'ın yasakladığı bir şey için kullanma. Geliştirici böyle yazıları kaldırabilir.</p>
+
+<h2>Yasaklar</h2>
+<p>Geliştirici, bu kurallara uymayan bir oyuncuyu oyundan yasaklayabilir. Bir yasağın hatalı olduğunu düşünüyorsan Micup'ta @frooti'ye yaz.</p>
+
+<h2>Sunucu sahipleri için</h2>
+<p>PawBot'un sunucunda olup olmayacağına ve hangi komutların hangi kanallarda çalışacağına sen karar verirsin. Onu istediğin an çıkarabilirsin. Üyelerinin onunla yaptıkları için kendi sunucu kuralların da geçerlidir.</p>
+
+<h2>Değişiklikler ve kesintiler</h2>
+<p>PawBot bir hobi projesidir ve olduğu gibi sunulur. Hayvanlar, fiyatlar, şanslar ve kurallar değişebilir, özellikler eklenip kaldırılabilir, bot kapalı olabilir. Yedek alınır ama ilerleme yine de kaybolabilir. Kaybolan coin, eşya ya da ilerleme için hak talep edilemez.</p>
+<p>Yasaların izin verdiği ölçüde geliştirici, PawBot'u kullanmaktan ya da kullanamamaktan doğan zararlardan sorumlu değildir.</p>
+
+<h2>Diğer servisler</h2>
+<p>Bazı komutlar başka servislerden resim ya da metin gösterir. Bunlar <a href="#privacy">gizlilik politikasında</a> yazar. Bu servislerin sunduğu içerik PawBot'un denetiminde değildir.</p>
+<p>PawBot bağımsız bir bottur, resmî bir Micup ürünü değildir.</p>
+
+<h2>Değişiklikler ve iletişim</h2>
+<p>Bu şartlar değişirse üstteki tarih de değişir, büyük değişiklikler <code>paw duyuru</code> ile haber verilir. Soruların için: Micup'ta <b>@frooti</b>.</p>
+</div>
+</article></div></section>
+</div>
+
+<div id="commands" data-view hidden>
+<section class="band page"><div class="wrap">
+ <h1><span lang="en">All 84 commands</span><span lang="tr">84 komutun tamamı</span></h1>
+ <p class="lead"><span lang="en">Type them after <code>paw</code>, or use them as slash commands. Open one for examples and other names.</span><span lang="tr">Başına <code>paw</code> yaz ya da eğik çizgi komutu olarak kullan. Örnekler ve diğer adlar için birini aç.</span></p>
+ <div class="tools">
+  <input class="search" id="q" type="search" autocomplete="off" aria-label="Search commands / Komut ara">
+  <div class="tabs" id="tabs" role="group" aria-label="Groups / Gruplar"></div>
+ </div>
+ <div id="list"></div>
+ <p class="none" id="none" role="status" hidden><span lang="en">No command matches that. Try another word, such as "team" or "coins".</span><span lang="tr">Bununla eşleşen komut yok. "takım" ya da "coin" gibi başka bir kelime dene.</span></p>
+</div></section>
+</div>
+
+<div id="privacy" data-view hidden>
+<section class="band page"><div class="wrap"><article class="legal">
+
+<div lang="en">
+<h1>Privacy policy</h1>
+<p class="dim">For the PawBot bot on Micup and this website. In force from 28 December 2026.</p>
+<div class="short"><ul>
+ <li><i class="s" data-i="lock"></i><span>PawBot saves your Micup ID, your display name and your game progress. It does not save your messages.</span></li>
+ <li><i class="s" data-i="no"></i><span>Nothing is sold, and there are no ads and no tracking.</span></li>
+ <li><i class="s" data-i="trash"></i><span>You can delete everything about you yourself, right away: type <code>paw privacy</code> and press the delete button.</span></li>
+</ul></div>
+
+<h2>Who runs PawBot</h2>
+<p>PawBot is made and run by FROOTI, an independent developer (<b>@frooti</b> on Micup). It is not an official Micup product. Micup itself carries your messages and has a privacy policy of its own.</p>
+
+<h2>What PawBot saves about you</h2>
+<table><thead><tr><th>What</th><th>Details</th></tr></thead><tbody>
+ <tr><td>Your Micup basics</td><td>Your user ID, display name, avatar reference and language, so that the game knows whose progress is whose and answers in your language.</td></tr>
+ <tr><td>Servers</td><td>The IDs of the servers where you used PawBot. Server leaderboards need them.</td></tr>
+ <tr><td>Game progress</td><td>Animals, coins, items, weapons, teams, battle results, quests, daily streak, badges, settings and lifetime statistics.</td></tr>
+ <tr><td>Texts you give the game</td><td>Pet nicknames, team names, your profile title and "about" text, and a clan's name and description.</td></tr>
+ <tr><td>Links to other players</td><td>Who you are married to in the game, your clan, and clan invitations.</td></tr>
+ <tr><td>Times and counters</td><td>When you first and last used PawBot, when you voted for it, and how much experience you earned from chatting today.</td></tr>
+ <tr><td>Fair play</td><td>Whether you passed the picture check against automated play, and the reason if you were banned from the game.</td></tr>
+</tbody></table>
+<p>Saving starts when you first use PawBot, or when another player includes you, for example with coins, a gift or a clan invitation.</p>
+
+<h2>What PawBot saves about servers</h2>
+<p>The server's ID, name and language, its prefix, which commands are switched off in which channels, the channel for bot news, and the progress of the server boss. All of it is deleted when PawBot is removed from the server.</p>
+
+<h2>What PawBot reads but does not save</h2>
+<p>To react to typed commands, PawBot receives the messages in channels it can see. It checks each one for a command and for its own name. For people who already play, it also gives a little experience for chatting. The text of the message is not stored.</p>
+<p>There is one exception that you start yourself: <code>paw suggest</code> sends your idea, together with your name and ID, to the developer's channel on Micup.</p>
+
+<h2>Other services PawBot uses</h2>
+<p>A few commands fetch something from outside. These requests come from PawBot's server and never include your name or your Micup ID.</p>
+<table><thead><tr><th>Command</th><th>Where it goes</th></tr></thead><tbody>
+ <tr><td>translate</td><td>The text you want translated goes to MyMemory. Please don't translate anything private.</td></tr>
+ <tr><td>define</td><td>The word you look up goes to dictionaryapi.dev or to the Turkish Language Association (sozluk.gov.tr).</td></tr>
+ <tr><td>gif, emotes, actions, pic</td><td>Pictures come from nekos.best, dog.ceo, thecatapi.com, randomfox.ca and random-d.uk. They receive only the kind of picture wanted.</td></tr>
+ <tr><td>emoji</td><td>Pictures come from jsDelivr, which receives only the emoji.</td></tr>
+ <tr><td>vote</td><td>If you vote for PawBot on a bot list, that list tells PawBot your Micup ID so that you get your reward.</td></tr>
+</tbody></table>
+
+<h2>Who can see your data</h2>
+<p>PawBot is a social game, so other players can see your display name and your game results on leaderboards, on your profile, in your clan and in battles. The developer can see the saved game data in order to run the bot and fix problems. Nobody else gets it. It is not sold, rented or used for advertising.</p>
+
+<h2>How long it is kept</h2>
+<p>Your data stays until you delete it. A backup of the game is made once a day and the last seven are kept, so deleted data disappears from the backups after seven daily backups.</p>
+
+<h2>Your choices</h2>
+<ul>
+ <li><b>Delete everything.</b> Type <code>paw privacy</code> and confirm. Your animals, coins, clan membership and all other data are erased at once. This can't be undone. If you use PawBot again later, a new, empty record starts. PawBot doesn't answer players who are banned from the game, so if you are banned, write to @frooti instead.</li>
+ <li><b>Change it.</b> You can change or clear nicknames, team names and profile texts yourself with the same commands that set them.</li>
+ <li><b>Ask for a copy or a correction.</b> Write to @frooti on Micup.</li>
+</ul>
+
+<h2>Security and age</h2>
+<p>The game data is kept on the server that runs PawBot, and only the developer has access to it. No system is perfectly safe, but PawBot never asks for passwords, payment details, email addresses or your real name, so it has none of them to lose. Micup's own age rules apply to PawBot, too.</p>
+
+<h2>This website</h2>
+<p>The site sets no cookies and uses no analytics. It remembers your language, the scene you picked and whether animation and sound are on in your own browser and nowhere else. Its fonts and pictures come from the site itself. The company that hosts the site may keep ordinary access logs.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the date at the top changes with it, and larger changes are announced with <code>paw news</code>. Questions and requests: <b>@frooti</b> on Micup.</p>
+</div>
+
+<div lang="tr">
+<h1>Gizlilik politikası</h1>
+<p class="dim">Micup'taki PawBot botu ve bu site için. 28 Aralık 2026'dan itibaren geçerlidir.</p>
+<div class="short"><ul>
+ <li><i class="s" data-i="lock"></i><span>PawBot Micup kimliğini, görünen adını ve oyun ilerlemeni saklar. Mesajlarını saklamaz.</span></li>
+ <li><i class="s" data-i="no"></i><span>Hiçbir şey satılmaz. Reklam da takip de yoktur.</span></li>
+ <li><i class="s" data-i="trash"></i><span>Seninle ilgili her şeyi hemen kendin silebilirsin: <code>paw gizlilik</code> yaz ve sil düğmesine bas.</span></li>
+</ul></div>
+
+<h2>PawBot'u kim işletiyor</h2>
+<p>PawBot'u bağımsız bir geliştirici olan FROOTI (Micup'ta <b>@frooti</b>) yaptı ve işletiyor. Resmî bir Micup ürünü değildir. Mesajlarını taşıyan Micup'ın kendi gizlilik politikası vardır.</p>
+
+<h2>PawBot senin hakkında neleri saklar</h2>
+<table><thead><tr><th>Ne</th><th>Ayrıntı</th></tr></thead><tbody>
+ <tr><td>Temel Micup bilgilerin</td><td>Kullanıcı kimliğin, görünen adın, avatar bilgin ve dilin. Oyun böylece hangi ilerlemenin kime ait olduğunu bilir ve kendi dilinde cevap verir.</td></tr>
+ <tr><td>Sunucular</td><td>PawBot'u kullandığın sunucuların kimlikleri. Sunucu sıralamaları için gerekir.</td></tr>
+ <tr><td>Oyun ilerlemesi</td><td>Hayvanlar, coinler, eşyalar, silahlar, takımlar, savaş sonuçları, görevler, günlük seri, rozetler, ayarlar ve ömür boyu istatistikler.</td></tr>
+ <tr><td>Oyuna yazdığın metinler</td><td>Pet takma adları, takım adları, profil unvanın ve "hakkında" yazın, bir klanın adı ve açıklaması.</td></tr>
+ <tr><td>Diğer oyuncularla bağların</td><td>Oyunda kiminle evli olduğun, klanın ve klan davetlerin.</td></tr>
+ <tr><td>Zamanlar ve sayaçlar</td><td>PawBot'u ilk ve son ne zaman kullandığın, ne zaman oy verdiğin ve bugün sohbetten ne kadar deneyim kazandığın.</td></tr>
+ <tr><td>Adil oyun</td><td>Otomatik oynamaya karşı resimli kontrolü geçip geçmediğin ve oyundan yasaklandıysan nedeni.</td></tr>
+</tbody></table>
+<p>Kayıt, PawBot'u ilk kullandığında ya da başka bir oyuncu seni dahil ettiğinde başlar. Örneğin sana coin, hediye ya da klan daveti gönderdiğinde.</p>
+
+<h2>PawBot sunucular hakkında neleri saklar</h2>
+<p>Sunucunun kimliği, adı ve dili, öneki, hangi kanalda hangi komutların kapalı olduğu, bot haberlerinin kanalı ve sunucu bossunun durumu. PawBot sunucudan çıkarıldığında bunların hepsi silinir.</p>
+
+<h2>PawBot'un okuduğu ama saklamadığı şeyler</h2>
+<p>Yazılan komutlara cevap verebilmek için PawBot, görebildiği kanallardaki mesajları alır. Her birinde bir komut ya da kendi adı var mı diye bakar. Zaten oynayan kişilere sohbet ettikleri için biraz deneyim de verir. Mesajın metni saklanmaz.</p>
+<p>Bunun tek istisnasını sen başlatırsın: <code>paw öner</code>, fikrini adın ve kimliğinle birlikte geliştiricinin Micup'taki kanalına gönderir.</p>
+
+<h2>PawBot'un kullandığı diğer servisler</h2>
+<p>Birkaç komut dışarıdan bir şey getirir. Bu istekler PawBot'un sunucusundan gider, adını ya da Micup kimliğini asla içermez.</p>
+<table><thead><tr><th>Komut</th><th>Nereye gider</th></tr></thead><tbody>
+ <tr><td>çevir</td><td>Çevirmek istediğin metin MyMemory'ye gider. Lütfen özel bir şey çevirme.</td></tr>
+ <tr><td>sözlük</td><td>Aradığın kelime dictionaryapi.dev'e ya da Türk Dil Kurumu'na (sozluk.gov.tr) gider.</td></tr>
+ <tr><td>gif, ifadeler, hareketler, resim</td><td>Resimler nekos.best, dog.ceo, thecatapi.com, randomfox.ca ve random-d.uk'den gelir. Yalnızca ne tür resim istendiğini öğrenirler.</td></tr>
+ <tr><td>emoji</td><td>Resimler jsDelivr'den gelir, o da yalnızca emojiyi öğrenir.</td></tr>
+ <tr><td>oyver</td><td>PawBot'a bir bot listesinde oy verirsen, ödülünü alman için o liste PawBot'a Micup kimliğini bildirir.</td></tr>
+</tbody></table>
+
+<h2>Verini kimler görebilir</h2>
+<p>PawBot sosyal bir oyundur. Diğer oyuncular görünen adını ve oyun sonuçlarını sıralamalarda, profilinde, klanında ve savaşlarda görebilir. Geliştirici, botu çalıştırmak ve sorunları gidermek için kayıtlı oyun verisini görebilir. Başka kimseye verilmez. Satılmaz, kiralanmaz, reklam için kullanılmaz.</p>
+
+<h2>Ne kadar süre saklanır</h2>
+<p>Verin, sen silene kadar saklanır. Oyunun günde bir yedeği alınır ve son yedi yedek tutulur. Silinen veri, yedi günlük yedek sonra yedeklerden de kaybolur.</p>
+
+<h2>Senin seçeneklerin</h2>
+<ul>
+ <li><b>Her şeyi sil.</b> <code>paw gizlilik</code> yaz ve onayla. Hayvanların, coinlerin, klan üyeliğin ve diğer tüm verilerin hemen silinir. Geri alınamaz. PawBot'u sonra yeniden kullanırsan boş, yeni bir kayıt başlar. PawBot, oyundan yasaklanan oyunculara cevap vermez. Yasaklandıysan bunun için @frooti'ye yaz.</li>
+ <li><b>Değiştir.</b> Takma adları, takım adlarını ve profil yazılarını, onları yazdığın komutlarla değiştirebilir ya da temizleyebilirsin.</li>
+ <li><b>Kopya ya da düzeltme iste.</b> Micup'ta @frooti'ye yaz.</li>
+</ul>
+
+<h2>Güvenlik ve yaş</h2>
+<p>Oyun verisi PawBot'u çalıştıran sunucuda tutulur ve yalnızca geliştirici erişebilir. Hiçbir sistem kusursuz güvenli değildir, ama PawBot senden asla parola, ödeme bilgisi, e-posta adresi ya da gerçek adını istemez. Yani kaybedebileceği böyle bir bilgi yoktur. Micup'ın yaş kuralları PawBot için de geçerlidir.</p>
+
+<h2>Bu site</h2>
+<p>Site çerez bırakmaz ve analiz aracı kullanmaz. Dilini, seçtiğin sahneyi, animasyon ve ses tercihini yalnızca kendi tarayıcında hatırlar. Yazı tipleri ve resimler sitenin kendisinden gelir. Siteyi barındıran şirket olağan erişim kayıtları tutabilir.</p>
+
+<h2>Değişiklikler ve iletişim</h2>
+<p>Bu politika değişirse üstteki tarih de değişir, büyük değişiklikler <code>paw duyuru</code> ile haber verilir. Soruların ve isteklerin için: Micup'ta <b>@frooti</b>.</p>
+</div>
+
+</article></div></section>
+
+</div>
+</main>
+
+<a class="btn fab" id="fab" data-link="invite" href="#add"><span lang="en">Add PawBot</span><span lang="tr">PawBot'u ekle</span></a>
+<footer class="end"><div class="wrap">
+ <a class="brand" href="#home" style="margin:0"><img src="img/logo.webp" width="44" height="44" alt="">PawBot</a>
+ <nav aria-label="Footer">
+  <a href="#wiki"><span lang="en">Wiki</span><span lang="tr">Wiki</span></a>
+  <a href="#team"><span lang="en">Team builder</span><span lang="tr">Takım kurucu</span></a>
+  <a href="#commands"><span lang="en">Commands</span><span lang="tr">Komutlar</span></a>
+  <a href="#news"><span lang="en">What's new</span><span lang="tr">Yenilikler</span></a>
+  <a href="#terms"><span lang="en">Terms</span><span lang="tr">Şartlar</span></a>
+  <a href="#privacy"><span lang="en">Privacy</span><span lang="tr">Gizlilik</span></a>
+  <a data-need="support" data-link="support" href="#add" hidden><span lang="en">Support server</span><span lang="tr">Destek sunucusu</span></a>
+  <a data-need="vote" data-link="vote" href="#add" hidden><span lang="en">Vote</span><span lang="tr">Oy ver</span></a>
+  <button type="button" id="motion"></button>
+ </nav>
+ <p><span lang="en">Made by FROOTI. An independent bot, not an official Micup product.</span><span lang="tr">FROOTI tarafından yapıldı. Bağımsız bir bottur, resmî bir Micup ürünü değildir.</span></p>
+</div></footer>
+
+<script src="js/links.js"></script>
+<script src="js/data.js"></script>
+<script src="js/site.js"></script>
+<script defer src="js/sound.js"></script>
+<script defer src="js/lib/gsap.min.js"></script>
+<script defer src="js/lib/ScrollTrigger.min.js"></script>
+<script defer src="js/lib/ScrollToPlugin.min.js"></script>
+<script defer src="js/lib/three.min.js"></script>
+<script defer src="js/voxels.js"></script>
+<script defer src="js/world.js"></script>
+<script defer src="js/motion.js"></script>
+</body>
+</html>

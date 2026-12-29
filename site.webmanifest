@@ -1,0 +1,13 @@
+{
+  "name": "PawBot",
+  "short_name": "PawBot",
+  "description": "Hunt 85 animals, build a team, beat bosses together. A free game bot for Micup.",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#022735",
+  "theme_color": "#022735",
+  "icons": [
+    { "src": "img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "img/logo-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
